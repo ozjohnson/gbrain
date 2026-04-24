@@ -13,8 +13,18 @@ This is the dispatcher. Skills are the implementation. **Read the skill file bef
 
 | Trigger | Skill |
 |---------|-------|
-| "What do we know about", "tell me about", "search for" | `skills/query/SKILL.md` |
+| "/ask", "What do we know about", "tell me about", "search for" | `skills/brain-first-lookup/SKILL.md` |
 | "Who knows who", "relationship between", "connections", "graph query" | `skills/query/SKILL.md` (use graph-query) |
+| "Reindex", "rebuild search", "sync index" | `skills/reindex/SKILL.md` |
+| "Retrospective", "weekly retro", "/retro" | `skills/retro/SKILL.md` |
+| "System reflection", "pass over logs" | `skills/reflector/SKILL.md` |
+| "Notebook studio", "/studio" | `skills/nlm-studio-create/SKILL.md` |
+| "Poll studio" | `skills/nlm-studio-poll/SKILL.md` |
+| "Daily digest", "refresh report" | `skills/refresh-digest/SKILL.md` |
+| "Scan volatility", "maintenance refresh" | `skills/volatility-scan/SKILL.md` |
+| "Dispatch research", "Notebook research" | `skills/nlm-research-dispatch/SKILL.md` |
+| "Poll NotebookLM" | `skills/nlm-poll/SKILL.md` |
+| "Ingest report", "merge research" | `skills/nlm-report-ingest/SKILL.md` |
 | Creating/enriching a person or company page | `skills/enrich/SKILL.md` |
 | Where does a new file go? Filing rules | `skills/repo-architecture/SKILL.md` |
 | Fix broken citations in brain pages | `skills/citation-fixer/SKILL.md` |
@@ -57,6 +67,7 @@ This is the dispatcher. Skills are the implementation. **Read the skill file bef
 | Cross-modal review, second opinion | `skills/cross-modal-review/SKILL.md` |
 | "Validate skills", skill health check | `skills/testing/SKILL.md` |
 | Webhook setup, external event processing | `skills/webhook-transforms/SKILL.md` |
+| "Validate frontmatter", "check triggers", "audit frontmatter" | `skills/validate-frontmatter/SKILL.md` |
 | "Spawn agent", "background task", "parallel tasks", "steer agent", "pause/resume agent" | `skills/minion-orchestrator/SKILL.md` |
 
 ## Setup & migration

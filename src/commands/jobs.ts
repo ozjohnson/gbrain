@@ -460,9 +460,9 @@ HANDLER TYPES (built in)
     case 'work': {
       // Check if PGLite
       const config = (await import('../core/config.ts')).loadConfig();
-      if (config?.engine === 'pglite') {
-        console.error('Error: Worker daemon requires Postgres. PGLite uses an exclusive file lock that blocks other processes.');
-        console.error('Use --follow for inline execution: gbrain jobs submit <name> --follow');
+      if (config?.engine === 'pglite' && !process.env.GBRAIN_ALLOW_PGLITE_WORKER) {
+        console.error('Error: Worker daemon requires Postgres by default. PGLite uses an exclusive file lock that blocks other processes.');
+        console.error('If you are sure no other process is using the database, set GBRAIN_ALLOW_PGLITE_WORKER=1');
         process.exit(1);
       }
 
@@ -628,6 +628,50 @@ export async function registerBuiltinHandlers(worker: MinionWorker, engine: Brai
   worker.register('subagent', makeSubagentHandler({ engine }));
   worker.register('subagent_aggregator', subagentAggregatorHandler);
   process.stderr.write('[minion worker] subagent handlers enabled\n');
+
+  // NotebookLM Bridge Handlers (Phase 2)
+  worker.register('nlm-research-dispatch', async (job) => {
+    const { dispatch } = await import('../../skills/nlm-research-dispatch/index.ts');
+    return await dispatch(engine, job.data as any);
+  });
+
+  worker.register('nlm-poll', async (job) => {
+    const { poll } = await import('../../skills/nlm-poll/index.ts');
+    await poll(engine, job.data as any);
+  });
+
+  worker.register('nlm-report-ingest', async (job) => {
+    const { ingest } = await import('../../skills/nlm-report-ingest/index.ts');
+    await ingest(engine, job.data as any);
+  });
+  process.stderr.write('[minion worker] NLM bridge handlers enabled\n');
+
+  // Bookkeeping Handlers (Phase 3)
+  worker.register('budget-reset', async () => {
+    const { run } = await import('../../skills/budget-reset/index.ts');
+    await run();
+  });
+
+  worker.register('budget-drift-check', async () => {
+    const { check } = await import('../../skills/budget-drift-check/index.ts');
+    await check();
+  });
+
+  worker.register('log-rotate', async () => {
+    const { rotate } = await import('../../skills/log-rotate/index.ts');
+    await rotate();
+  });
+
+  worker.register('orphan-minion-sweep', async () => {
+    const { sweep } = await import('../../skills/orphan-minion-sweep/index.ts');
+    await sweep(engine);
+  });
+
+  worker.register('volatility-scan', async () => {
+    const { scan } = await import('../../skills/volatility-scan/index.ts');
+    await scan(engine);
+  });
+  process.stderr.write('[minion worker] bookkeeping handlers enabled\n');
 
   // Plugin discovery — one line per discovered plugin (mirrors the
   // openclaw-seam startup line convention from v0.11+). Loaded

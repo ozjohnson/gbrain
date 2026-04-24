@@ -143,6 +143,71 @@
       "name": "skillpack-check",
       "path": "skillpack-check/SKILL.md",
       "description": "Agent-readable gbrain health report. Wraps doctor + apply-migrations --list into one JSON blob with exit codes. Cron-friendly for morning-briefing pipelines."
+    },
+    {
+      "name": "validate-frontmatter",
+      "path": "validate-frontmatter/SKILL.md",
+      "description": "Ensures all skills and wiki pages have the required frontmatter fields (triggers, tools, volatility, etc.)."
+    },
+    {
+      "name": "brain-first-lookup",
+      "path": "brain-first-lookup/SKILL.md",
+      "description": "Query wiki; return cached answer or dispatch research."
+    },
+    {
+      "name": "wiki-merge",
+      "path": "wiki-merge/SKILL.md",
+      "description": "Merge new research into existing wiki entries."
+    },
+    {
+      "name": "reindex",
+      "path": "reindex/SKILL.md",
+      "description": "Rebuild the brain's search index."
+    },
+    {
+      "name": "reflector",
+      "path": "reflector/SKILL.md",
+      "description": "Weekly pass over decision logs to propose improvements."
+    },
+    {
+      "name": "retro",
+      "path": "retro/SKILL.md",
+      "description": "Generate user-facing weekly summaries."
+    },
+    {
+      "name": "nlm-research-dispatch",
+      "path": "nlm-research-dispatch/SKILL.md",
+      "description": "Kick off NotebookLM research_start; record minion."
+    },
+    {
+      "name": "nlm-poll",
+      "path": "nlm-poll/SKILL.md",
+      "description": "Pull ready reports from NotebookLM."
+    },
+    {
+      "name": "nlm-report-ingest",
+      "path": "nlm-report-ingest/SKILL.md",
+      "description": "Hand completed reports to ingest + wiki-merge."
+    },
+    {
+      "name": "volatility-scan",
+      "path": "volatility-scan/SKILL.md",
+      "description": "Walk wiki and flag entries past refresh cadence."
+    },
+    {
+      "name": "refresh-digest",
+      "path": "refresh-digest/SKILL.md",
+      "description": "Compose end-of-day digest of refreshes."
+    },
+    {
+      "name": "nlm-studio-create",
+      "path": "nlm-studio-create/SKILL.md",
+      "description": "Create NotebookLM studio artifacts (audio, slides, etc)."
+    },
+    {
+      "name": "nlm-studio-poll",
+      "path": "nlm-studio-poll/SKILL.md",
+      "description": "Poll for completed studio artifacts."
     }
   ],
   "dependencies": {
