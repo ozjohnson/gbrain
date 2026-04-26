@@ -344,6 +344,17 @@ export class MinionWorker {
 
       clearInterval(lockTimer);
 
+      // A handler may return `{ok: false, reason, detail}` to signal a
+      // domain-level failure without throwing. Treating that as success
+      // hides failures from the queue, retry, and stats subsystems — so
+      // we promote it to a thrown error here, keeping the same structured
+      // payload available via the error message.
+      if (result && typeof result === 'object' && (result as any).ok === false) {
+        const r = result as { reason?: string; detail?: string };
+        const summary = [r.reason, r.detail].filter(Boolean).join(': ');
+        throw new Error(`handler returned ok:false${summary ? ` — ${summary}` : ''}`);
+      }
+
       // Complete the job (token-fenced)
       const completed = await this.queue.completeJob(
         job.id,

@@ -289,16 +289,19 @@ export async function runApplyMigrations(args: string[]): Promise<void> {
     const cfg = lc();
     if (cfg) {
       const eng = await createEngine(toEngineConfig(cfg));
-      await eng.connect(toEngineConfig(cfg));
-      const verStr = await eng.getConfig('version');
-      const schemaVer = parseInt(verStr || '1', 10);
-      await eng.disconnect();
-      if (schemaVer < LATEST_VERSION) {
-        console.warn(
-          `\n⚠️  Schema version ${schemaVer} is behind latest ${LATEST_VERSION}.\n` +
-          `   Schema migrations run automatically on next connectEngine() / initSchema().\n` +
-          `   To run them now: gbrain init --migrate-only\n`,
-        );
+      try {
+        await eng.connect(toEngineConfig(cfg));
+        const verStr = await eng.getConfig('version');
+        const schemaVer = parseInt(verStr || '1', 10);
+        if (schemaVer < LATEST_VERSION) {
+          console.warn(
+            `\n⚠️  Schema version ${schemaVer} is behind latest ${LATEST_VERSION}.\n` +
+            `   Schema migrations run automatically on next connectEngine() / initSchema().\n` +
+            `   To run them now: gbrain init --migrate-only\n`,
+          );
+        }
+      } finally {
+        await eng.disconnect();
       }
     }
   } catch {

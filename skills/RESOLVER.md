@@ -30,6 +30,7 @@ This is the dispatcher. Skills are the implementation. **Read the skill file bef
 | Fix broken citations in brain pages | `skills/citation-fixer/SKILL.md` |
 | "Research", "track", "extract from email", "investor updates", "donations" | `skills/data-research/SKILL.md` |
 | Share a brain page as a link | `skills/publish/SKILL.md` |
+| "Merge content", "update wiki", "write to brain" | `skills/wiki-merge/SKILL.md` |
 
 ## Content & media ingestion
 

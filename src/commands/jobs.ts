@@ -644,6 +644,11 @@ export async function registerBuiltinHandlers(worker: MinionWorker, engine: Brai
     const { ingest } = await import('../../skills/nlm-report-ingest/index.ts');
     await ingest(engine, job.data as any);
   });
+
+  worker.register('nlm-synthesize', async (job) => {
+    const { synthesize } = await import('../../skills/nlm-synthesize/index.ts');
+    await synthesize(engine, job.data as any);
+  });
   process.stderr.write('[minion worker] NLM bridge handlers enabled\n');
 
   // Bookkeeping Handlers (Phase 3)

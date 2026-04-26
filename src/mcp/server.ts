@@ -67,6 +67,8 @@ export async function startMcpServer(engine: BrainEngine) {
       return { content: [{ type: 'text', text: JSON.stringify({ error: 'invalid_params', message: validationError }, null, 2) }], isError: true };
     }
 
+    const originalLog = console.log;
+    console.log = (...args: any[]) => ctx.logger.info(args.join(' '));
     try {
       const result = await op.handler(ctx, safeParams);
       return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
@@ -76,6 +78,8 @@ export async function startMcpServer(engine: BrainEngine) {
       }
       const msg = e instanceof Error ? e.message : String(e);
       return { content: [{ type: 'text', text: `Error: ${msg}` }], isError: true };
+    } finally {
+      console.log = originalLog;
     }
   });
 

@@ -276,6 +276,30 @@ const put_page: Operation = {
     // attempt 5 retries with exponential backoff (up to ~2 minutes total) before
     // giving up. Detect early.
     const noEmbed = !process.env.OPENAI_API_KEY;
+
+    if (!ctx.dryRun) {
+      try {
+        const fs = await import('node:fs');
+        const path = await import('node:path');
+        let repoPath = await ctx.engine.getConfig('sync.repo_path');
+        if (!repoPath) {
+          repoPath = process.cwd();
+        }
+        let relPath = slug;
+        if (!relPath.startsWith('brain/')) {
+          if (!relPath.startsWith('wiki/')) {
+            relPath = `wiki/${relPath}`;
+          }
+          relPath = `brain/${relPath}`;
+        }
+        const filePath = path.join(repoPath, `${relPath}.md`);
+        fs.mkdirSync(path.dirname(filePath), { recursive: true });
+        fs.writeFileSync(filePath, p.content as string, 'utf-8');
+      } catch (err: unknown) {
+        ctx.logger.error(`Failed to write markdown file for slug ${slug}: ${err}`);
+      }
+    }
+
     const result = await importFromContent(ctx.engine, slug, p.content as string, { noEmbed });
 
     // Auto-link post-hook: runs AFTER importFromContent (which is its own
@@ -873,6 +897,72 @@ const sync_brain: Operation = {
   cliHints: { name: 'sync', hidden: true },
 };
 
+const extract_brain: Operation = {
+  name: 'extract_brain',
+  description: 'Extract links and timeline entries (idempotent)',
+  params: {
+    mode: { type: 'string', enum: ['links', 'timeline', 'all'], description: 'What to extract' },
+    source: { type: 'string', enum: ['fs', 'db'], description: 'Source (fs walks disk, db iterates engine pages)' },
+    dir: { type: 'string', description: 'Brain directory (for fs source)' },
+    type: { type: 'string', description: 'Filter by page type (db source)' },
+    since: { type: 'string', description: 'Process only pages updated after DATE (db source)' },
+    include_frontmatter: { type: 'boolean', description: 'Include frontmatter-based links' },
+  },
+  mutating: true,
+  handler: async (ctx, p) => {
+    const { extractLinksFromDB, extractTimelineFromDB, runExtractCore } = await import('../commands/extract.ts');
+    const mode = (p.mode as 'links' | 'timeline' | 'all') || 'all';
+    const source = (p.source as 'fs' | 'db') || 'db';
+    const dryRun = !!ctx.dryRun;
+    
+    if (source === 'db') {
+      const result: any = { links_created: 0, timeline_entries_created: 0, pages_processed: 0 };
+      if (mode === 'links' || mode === 'all') {
+        const r = await extractLinksFromDB(ctx.engine, dryRun, false, p.type as any, p.since as string, {
+          includeFrontmatter: !!p.include_frontmatter
+        });
+        result.links_created = r.created;
+        result.pages_processed = r.pages;
+      }
+      if (mode === 'timeline' || mode === 'all') {
+        const r = await extractTimelineFromDB(ctx.engine, dryRun, false, p.type as any, p.since as string);
+        result.timeline_entries_created = r.created;
+        result.pages_processed = Math.max(result.pages_processed, r.pages);
+      }
+      return result;
+    } else {
+      return runExtractCore(ctx.engine, {
+        mode,
+        dir: (p.dir as string) || '.',
+        dryRun,
+        jsonMode: false
+      });
+    }
+  },
+};
+
+const embed_brain: Operation = {
+  name: 'embed_brain',
+  description: 'Generate embeddings for pages (idempotent)',
+  params: {
+    all: { type: 'boolean', description: 'Embed ALL pages' },
+    stale: { type: 'boolean', description: 'Embed only stale pages (missing embeddings)' },
+    slug: { type: 'string', description: 'Embed a single page' },
+    slugs: { type: 'array', items: { type: 'string' }, description: 'Embed specific pages' },
+  },
+  mutating: true,
+  handler: async (ctx, p) => {
+    const { runEmbedCore } = await import('../commands/embed.ts');
+    return runEmbedCore(ctx.engine, {
+      all: !!p.all,
+      stale: !!p.stale,
+      slug: p.slug as string,
+      slugs: p.slugs as string[],
+      dryRun: !!ctx.dryRun,
+    });
+  },
+};
+
 // --- Raw Data ---
 
 const put_raw_data: Operation = {
@@ -1313,7 +1403,7 @@ export const operations: Operation[] = [
   // Admin
   get_stats, get_health, get_versions, revert_version,
   // Sync
-  sync_brain,
+  sync_brain, extract_brain, embed_brain,
   // Raw data
   put_raw_data, get_raw_data,
   // Resolution & chunks
