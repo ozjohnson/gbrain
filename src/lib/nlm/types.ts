@@ -24,6 +24,7 @@ export interface NlmMinionData {
   // because the notebooklm-mcp server forgets task_ids across process
   // lifetimes.
   research_report?: string;
+  requesting_coach?: string;   // NEW. domain name when a coach dispatches a study.
 }
 
 export type DispatchInput = {
@@ -39,6 +40,7 @@ export type DispatchInput = {
   requester: 'user' | 'scheduler';
   wiki_target?: string;
   synthesis_inputs?: SynthesisInputs;
+  requesting_coach?: string;   // NEW. domain name when a coach dispatches a study.
 };
 
 export type DispatchResult =

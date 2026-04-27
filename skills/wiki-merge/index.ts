@@ -2,7 +2,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import matter from 'gray-matter';
 import { execSync } from 'child_process';
-import type { BrainEngine } from '../../core/engine.ts';
+import type { BrainEngine } from '../../src/core/engine.ts';
 
 export interface MergeInput {
   topic: string;
@@ -13,6 +13,8 @@ export interface MergeInput {
     volatility?: string;
     refresh_cadence?: string;
     last_refreshed?: string;
+    coach?: string;            // NEW
+    entry_kind?: string;       // NEW — 'study' for Phase 5; future: 'observation' | 'plan' | etc.
   };
 }
 
@@ -28,7 +30,7 @@ export async function merge(engine: BrainEngine, input: MergeInput): Promise<voi
   mkdirSync(dirname(fullPath), { recursive: true });
 
   let existingContent = '';
-  let existingFrontmatter = {};
+  let existingFrontmatter: Record<string, any> = {};
 
   if (existsSync(fullPath)) {
     const raw = readFileSync(fullPath, 'utf-8');
@@ -74,6 +76,8 @@ export async function merge(engine: BrainEngine, input: MergeInput): Promise<voi
     refresh_cadence: input.metadata?.refresh_cadence || existingFrontmatter['refresh_cadence'] || '1 month',
     last_refreshed: input.metadata?.last_refreshed || new Date().toISOString(),
     sources: input.sources || existingFrontmatter['sources'] || 'notebooklm',
+    ...(input.metadata?.coach ? { coach: input.metadata.coach } : {}),
+    ...(input.metadata?.entry_kind ? { entry_kind: input.metadata.entry_kind } : {}),
   };
 
   const output = matter.stringify(finalContent, frontmatter);

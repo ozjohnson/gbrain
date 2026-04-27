@@ -147,6 +147,7 @@ export async function dispatch(engine: BrainEngine, input: DispatchInput): Promi
             eta: new Date().toISOString(),
             next_check_at: new Date().toISOString(),
             synthesis_inputs: synth,
+            requesting_coach: input.requesting_coach,
           };
           await queue.add('nlm-synthesize', minionData as any, { max_attempts: 3 });
           await logDecision({
@@ -154,7 +155,7 @@ export async function dispatch(engine: BrainEngine, input: DispatchInput): Promi
             input: { topic: input.topic, wiki_target: input.wiki_target },
             outcome: 'dispatched',
             latency_ms: Date.now() - start,
-            notes: `short-circuit: cross-notebook hits=${hits.length}/${supporting.length}; skipping research_start`,
+            notes: `short-circuit: cross-notebook hits=${hits.length}/${supporting.length}; skipping research_start${input.requesting_coach ? ` coach=${input.requesting_coach}` : ''}`,
           });
           return { ok: true, job_id: minionData.job_id, notebook_id: minionData.notebook_id, eta: minionData.eta };
         }
@@ -205,6 +206,7 @@ export async function dispatch(engine: BrainEngine, input: DispatchInput): Promi
       eta,
       next_check_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
       synthesis_inputs: input.synthesis_inputs,
+      requesting_coach: input.requesting_coach,
     };
 
     // Initial 3-min wait gives NotebookLM time to start the task. After that
@@ -229,7 +231,7 @@ export async function dispatch(engine: BrainEngine, input: DispatchInput): Promi
       },
       outcome: 'dispatched',
       latency_ms: Date.now() - start,
-      notes: `strategy=${strategyTaken} job_id=${job_id} notebook_id=${notebook_id} eta=${eta}`,
+      notes: `strategy=${strategyTaken} job_id=${job_id} notebook_id=${notebook_id} eta=${eta}${input.requesting_coach ? ` coach=${input.requesting_coach}` : ''}`,
     });
 
     return { ok: true, job_id, notebook_id, eta };
