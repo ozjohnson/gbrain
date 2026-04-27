@@ -80,17 +80,7 @@ export async function synthesize(engine: BrainEngine, data: NlmMinionData): Prom
     throw new Error(`NLM Health Check failed: ${health.reason}`);
   }
 
-  const reservationId = await reserveBudget(engine, 'reserve', 1);
-  if (!reservationId) {
-    await logDecision({
-      surface: 'cron', skill: 'nlm-synthesize', kind: 'skip',
-      input: { job_id: data.job_id, topic: data.topic },
-      outcome: 'failed',
-      notes: 'synthesis budget exhausted',
-    });
-    throw new Error('NLM synthesis budget exhausted');
-  }
-
+  let reservationId: string | null = null;
   let synthNotebookId: string | undefined;
   const missing: string[] = [];
   // Track only the notebook IDs that actually contributed text to the
@@ -100,6 +90,14 @@ export async function synthesize(engine: BrainEngine, data: NlmMinionData): Prom
   let researchContributed = false;
 
   try {
+    // Reserve budget inside the try block so a budget-exhausted error routes
+    // through the same catch/fallback path as runtime failures — otherwise the
+    // research report (often 30-50KB of paid content) gets silently dropped.
+    reservationId = await reserveBudget(engine, 'user-interactive', 1);
+    if (!reservationId) {
+      throw new Error('NLM synthesis budget exhausted');
+    }
+
     // 1. Create ephemeral synthesis notebook
     const dateSlug = new Date().toISOString().slice(0, 10);
     const targetSlug = (data.wiki_target ?? data.topic)
@@ -190,7 +188,7 @@ export async function synthesize(engine: BrainEngine, data: NlmMinionData): Prom
       synthesisBody = banner + synthesisBody;
     }
 
-    await commitBudget(engine, reservationId, 1);
+    await commitBudget(engine, reservationId!, 1);
 
     // 6. Merge to wiki (the only write path to brain/wiki/)
     const baseMetadata = isDateStampedTarget(data.wiki_target)
@@ -238,7 +236,9 @@ export async function synthesize(engine: BrainEngine, data: NlmMinionData): Prom
         : `synthesized from wiki=${synth.wiki_paths?.length ?? 0} notebooks=${supporting.length} research=${data.job_id.startsWith('short-circuit-') ? 0 : 1}`,
     });
   } catch (err) {
-    await refundBudget(engine, reservationId);
+    if (reservationId) {
+      await refundBudget(engine, reservationId);
+    }
     const msg = err instanceof Error ? err.message : String(err);
 
     // Best-effort cleanup of the ephemeral notebook so failed syntheses don't
