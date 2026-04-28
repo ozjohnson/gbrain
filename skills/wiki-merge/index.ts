@@ -59,12 +59,14 @@ export async function merge(engine: BrainEngine, input: MergeInput): Promise<voi
       const stdout = execSync(`${claudeBin} -p "${prompt.replace(/"/g, '\\"')}"`, { encoding: 'utf-8' });
       finalContent = stdout;
     } else {
-      // In interactive mode, we could use an SDK, but for consistency let's just 
-      // append or prepend for now if we don't want to burn LLM budget here,
-      // or just overwrite if it's "compiled_truth" style.
-      // The architect said "LLM-assisted merge step must shell out via claude -p".
-      // I'll stick to overwriting for now if not using LLM, or just use the new content.
-      finalContent = input.content; 
+      // In interactive mode, or when KB_TICK_LANE is not set, we do not have 
+      // a reliable LLM merge tool configured. To prevent data loss, we append 
+      // the new research with a clear separator.
+      if (existingContent.trim() === input.content.trim()) {
+        finalContent = existingContent;
+      } else {
+        finalContent = `${existingContent}\n\n---\n\n## NEW RESEARCH: ${new Date().toISOString().slice(0, 10)}\n\n${input.content}`;
+      }
     }
   }
 
