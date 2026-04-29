@@ -558,7 +558,8 @@ const list_pages: Operation = {
   params: {
     type: { type: 'string', description: 'Filter by page type' },
     tag: { type: 'string', description: 'Filter by tag' },
-    limit: { type: 'number', description: 'Max results (default 50)' },
+    limit: { type: 'number', description: 'Max results (default 50)', default: 50 },
+    json: { type: 'boolean', description: 'Return raw JSON results' },
   },
   handler: async (ctx, p) => {
     const pages = await ctx.engine.listPages({
@@ -583,8 +584,9 @@ const search: Operation = {
   description: 'Keyword search using full-text search',
   params: {
     query: { type: 'string', required: true },
-    limit: { type: 'number', description: 'Max results (default 20)' },
-    offset: { type: 'number', description: 'Skip first N results (for pagination)' },
+    limit: { type: 'number', description: 'Max results (default 20)', default: 20 },
+    offset: { type: 'number', description: 'Skip first N results (for pagination)', default: 0 },
+    json: { type: 'boolean', description: 'Return raw JSON results' },
   },
   handler: async (ctx, p) => {
     const results = await ctx.engine.searchKeyword(p.query as string, {
@@ -601,8 +603,9 @@ const query: Operation = {
   description: 'Hybrid search with vector + keyword + multi-query expansion',
   params: {
     query: { type: 'string', required: true },
-    limit: { type: 'number', description: 'Max results (default 20)' },
-    offset: { type: 'number', description: 'Skip first N results (for pagination)' },
+    limit: { type: 'number', description: 'Max results (default 20)', default: 20 },
+    offset: { type: 'number', description: 'Skip first N results (for pagination)', default: 0 },
+    json: { type: 'boolean', description: 'Return raw JSON results' },
     expand: { type: 'boolean', description: 'Enable multi-query expansion (default: true)' },
     detail: { type: 'string', description: 'Result detail level: low (compiled truth only), medium (default, all with dedup), high (all chunks)' },
     // v0.20.0 Cathedral II Layer 10 C1/C2: language + symbol-kind filters.
@@ -835,7 +838,9 @@ const get_timeline: Operation = {
 const get_stats: Operation = {
   name: 'get_stats',
   description: 'Brain statistics (page count, chunk count, etc.)',
-  params: {},
+  params: {
+    json: { type: 'boolean', description: 'Return raw JSON results' },
+  },
   handler: async (ctx) => {
     return ctx.engine.getStats();
   },

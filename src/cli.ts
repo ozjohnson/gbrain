@@ -94,7 +94,7 @@ async function main() {
 
     const ctx = makeContext(engine, params);
     const result = await op.handler(ctx, params);
-    const output = formatResult(op.name, result);
+    const output = formatResult(op.name, result, params);
     if (output) process.stdout.write(output);
   } catch (e: unknown) {
     if (e instanceof OperationError) {
@@ -159,7 +159,8 @@ function makeContext(engine: BrainEngine, params: Record<string, unknown>): Oper
   };
 }
 
-function formatResult(opName: string, result: unknown): string {
+function formatResult(opName: string, result: unknown, params: Record<string, unknown> = {}): string {
+  if (params.json) return JSON.stringify(result, null, 2) + '\n';
   switch (opName) {
     case 'get_page': {
       const r = result as any;

@@ -3,6 +3,7 @@ import { join, dirname } from 'path';
 import matter from 'gray-matter';
 import { execSync } from 'child_process';
 import type { BrainEngine } from '../../src/core/engine.ts';
+import { wikifyContent, enforceMetadata } from '../../src/core/wikifier.ts';
 
 export interface MergeInput {
   topic: string;
@@ -82,7 +83,12 @@ export async function merge(engine: BrainEngine, input: MergeInput): Promise<voi
     ...(input.metadata?.entry_kind ? { entry_kind: input.metadata.entry_kind } : {}),
   };
 
-  const output = matter.stringify(finalContent, frontmatter);
+  // v0.20.0: Automated Wiki Maintenance Integration
+  // Apply wikification and metadata enforcement before write.
+  const finalMetadata = enforceMetadata(finalContent, targetPath, frontmatter);
+  const wikifiedContent = await wikifyContent(engine, finalContent);
+
+  const output = matter.stringify(wikifiedContent, finalMetadata);
   writeFileSync(fullPath, output, 'utf-8');
   
   console.log(`[Wiki Merge] Written to ${targetPath}`);
